@@ -7,7 +7,7 @@ rejection or score.
 
 ## Live link
 
-**https://DaenerysDrag.github.io/loans24-premises-verify/**
+**https://daenerysdrag.github.io/loans24-premises-verify/**
 
 Open it on a phone. Camera and location need HTTPS, which GitHub Pages provides.
 
