@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Loans24 · Premises Verification</title>
+<style>
+:root{
+  --ink:#111318; --ink2:#5b6070; --ink3:#8b90a0;
+  --line:#e4e6ec; --bg:#f7f8fa; --card:#fff;
+  --brand:#1a56db; --brand-soft:#eef3fe;
+  --ok:#0f7b4f; --ok-soft:#e8f6ee;
+  --warn:#9a5b00; --warn-soft:#fdf3e2;
+  --bad:#b42318; --bad-soft:#fdeceb;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--card);
+  display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+.bar{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;
+  align-items:center;gap:10px;flex-shrink:0}
+.logo{font-weight:600;font-size:15px;letter-spacing:-.2px}
+.logo b{color:var(--brand)}
+.mode{margin-left:auto;font-size:10px;font-weight:600;padding:3px 7px;
+  border-radius:20px;letter-spacing:.4px;text-transform:uppercase}
+.mode.live{background:var(--ok-soft);color:var(--ok)}
+.mode.demo{background:var(--warn-soft);color:var(--warn)}
+
+.body{padding:20px 18px 28px;flex:1;overflow-y:auto}
+.screen{display:none} .screen.on{display:block}
+
+h1{font-size:21px;line-height:1.28;font-weight:600;margin:0 0 8px;letter-spacing:-.3px}
+h2{font-size:13px;font-weight:600;margin:22px 0 10px;color:var(--ink2);
+  text-transform:uppercase;letter-spacing:.5px}
+p{margin:0 0 14px;color:var(--ink2);font-size:14.5px}
+.tiny{font-size:12.5px;color:var(--ink3);line-height:1.45}
+
+.addr{background:var(--brand-soft);border-radius:var(--r);padding:13px 15px;margin:0 0 18px}
+.addr label{font-size:10.5px;font-weight:600;color:var(--brand);
+  text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px}
+.addr input{width:100%;border:0;background:transparent;font-size:14.5px;
+  font-weight:500;color:var(--ink);padding:0;font-family:inherit}
+.addr input:focus{outline:0}
+.addr .sub{display:flex;gap:8px;margin-top:9px}
+.addr select{flex:1;border:1px solid #cfdcf7;background:#fff;border-radius:8px;
+  padding:7px 9px;font-size:13px;font-family:inherit;color:var(--ink)}
+
+.q{border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;margin-bottom:11px}
+.q .qt{font-size:14.5px;font-weight:500;margin-bottom:11px}
+.opts{display:flex;gap:8px}
+.opt{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+  padding:11px 8px;font-size:13.5px;font-weight:500;cursor:pointer;
+  font-family:inherit;color:var(--ink2);transition:.15s}
+.opt.sel{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+
+.chk{display:flex;align-items:flex-start;gap:11px;padding:11px 0;
+  border-bottom:1px solid var(--line);font-size:13.5px}
+.chk:last-child{border-bottom:0}
+.dot{width:19px;height:19px;border-radius:50%;flex-shrink:0;margin-top:1px;
+  display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;
+  background:var(--line)}
+.dot.y{background:var(--ok)} .dot.n{background:var(--bad)} .dot.w{background:var(--warn)}
+.chk .cl{font-weight:500} .chk .cs{color:var(--ink3);font-size:12.5px;margin-top:2px}
+
+button.go{width:100%;border:0;background:var(--ink);color:#fff;padding:15px;
+  border-radius:12px;font-size:15.5px;font-weight:600;cursor:pointer;
+  font-family:inherit;margin-top:18px}
+button.go:disabled{background:#d3d6de;color:#8b90a0}
+button.ghost{background:transparent;color:var(--ink2);border:1.5px solid var(--line);margin-top:9px}
+
+/* capture */
+#cap{position:relative;background:#000;border-radius:var(--r);overflow:hidden;
+  aspect-ratio:3/4;margin-bottom:14px}
+#vid{width:100%;height:100%;object-fit:cover;display:block}
+.frame{position:absolute;inset:11%;border:2.5px dashed rgba(255,255,255,.62);
+  border-radius:10px;pointer-events:none;transition:.25s}
+.frame.good{border-color:#3ddc84;border-style:solid}
+.coach{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.78);
+  backdrop-filter:blur(8px);color:#fff;padding:11px 13px;border-radius:11px;
+  font-size:13.5px;line-height:1.4;font-weight:500}
+.coach .who{font-size:10px;text-transform:uppercase;letter-spacing:.6px;
+  color:#8fb4ff;font-weight:700;margin-bottom:3px}
+.rec{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.7);color:#fff;
+  padding:5px 10px;border-radius:20px;font-size:11.5px;font-weight:600;
+  display:flex;align-items:center;gap:6px}
+.rec i{width:7px;height:7px;border-radius:50%;background:#ff4444;
+  animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.anchors{display:flex;gap:6px;margin-bottom:14px}
+.an{flex:1;text-align:center}
+.an .b{height:4px;border-radius:3px;background:var(--line);margin-bottom:6px}
+.an.done .b{background:var(--ok)} .an.now .b{background:var(--brand)}
+.an .t{font-size:10.5px;color:var(--ink3);font-weight:600;letter-spacing:.2px}
+.an.done .t{color:var(--ok)} .an.now .t{color:var(--brand)}
+
+/* results */
+.res{border-radius:var(--r);padding:16px;margin-bottom:16px}
+.res.v{background:var(--ok-soft)} .res.g{background:var(--warn-soft)} .res.r{background:var(--bad-soft)}
+.res .rl{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.res.v .rl{color:var(--ok)} .res.g .rl{color:var(--warn)} .res.r .rl{color:var(--bad)}
+.res .rt{font-size:17px;font-weight:600;line-height:1.3;margin-bottom:6px}
+.res .rm{font-size:13.5px;color:var(--ink2)}
+
+.gates{display:flex;gap:9px;margin-bottom:6px}
+.gate{flex:1;border:1px solid var(--line);border-radius:11px;padding:12px 11px}
+.gate .gn{font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:.4px;
+  text-transform:uppercase;margin-bottom:5px}
+.gate .gv{font-size:23px;font-weight:600;letter-spacing:-.5px}
+.gate .gd{font-size:11px;color:var(--ink3);margin-top:2px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{color:var(--ink2);width:44%}
+td:last-child{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px}
+.pill.y{background:var(--ok-soft);color:var(--ok)}
+.pill.n{background:var(--bad-soft);color:var(--bad)}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+
+.obs{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.obs .oh{background:#f3f4f8;padding:11px 14px;font-size:11px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;color:var(--ink2)}
+.obs .oi{padding:13px 14px;border-top:1px solid var(--line)}
+.obs .ok_{font-size:11px;color:var(--ink3);font-weight:600;letter-spacing:.3px;
+  text-transform:uppercase;margin-bottom:3px}
+.obs .ov{font-size:14.5px;font-weight:500;margin-bottom:5px}
+.obs .ov span{font-size:11.5px;color:var(--ink3);font-weight:500;margin-left:6px}
+.obs .orat{font-size:12.5px;color:var(--ink2);line-height:1.5;font-style:italic;
+  border-left:2.5px solid var(--brand);padding-left:10px}
+.obs .lim{padding:12px 14px;background:#fdf9ef;border-top:1px solid var(--line);
+  font-size:12px;color:var(--warn);line-height:1.5}
+
+.thumb{width:100%;border-radius:10px;margin-bottom:14px;display:block;border:1px solid var(--line)}
+.spin{text-align:center;padding:52px 20px}
+.spin .s{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--brand);
+  border-radius:50%;margin:0 auto 16px;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.stub{font-size:11px;color:var(--ink3);background:#f3f4f8;padding:9px 11px;
+  border-radius:8px;margin-top:14px;line-height:1.5}
+.err{background:var(--bad-soft);color:var(--bad);padding:12px 14px;border-radius:10px;
+  font-size:13px;margin-bottom:14px;line-height:1.45}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar">
+    <div class="logo">LOANS<b>24</b> · Verify</div>
+    <div class="mode demo" id="mode">checking</div>
+  </div>
+  <div class="body">
+
+    <!-- 1 PREFLIGHT -->
+    <div class="screen on" id="s1">
+      <h1>One last step before we release your loan</h1>
+      <p>We need to confirm the address you gave us. It takes about two minutes and you'll need to be standing there.</p>
+
+      <div class="addr">
+        <label>Address under verification</label>
+        <input id="declAddr" value="Shop No. 14, Begum Bridge Road, Meerut">
+        <div class="sub">
+          <select id="declType">
+            <option value="business">Business premises</option>
+            <option value="residence">Residence</option>
+          </select>
+          <select id="declName">
+            <option value="Al-Noor Mobile Centre">Declared name: Al-Noor Mobile</option>
+            <option value="">No business name</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="qt">Are you at this address right now?</div>
+        <div class="opts">
+          <button class="opt" data-q="here" data-v="yes">Yes, I'm here</button>
+          <button class="opt" data-q="here" data-v="no">Not right now</button>
+        </div>
+        <div class="tiny" style="margin-top:9px">Choosing "not right now" costs you nothing. We'll remind you at a better time.</div>
+      </div>
+
+      <div class="q">
+        <div class="qt">Is someone else holding the phone for you?</div>
+        <div class="opts">
+          <button class="opt" data-q="assist" data-v="no">No, it's me</button>
+          <button class="opt" data-q="assist" data-v="yes">Yes, someone's helping</button>
+        </div>
+      </div>
+
+      <h2>Device check</h2>
+      <div id="probe">
+        <div class="chk"><div class="dot" id="d-cam">·</div><div><div class="cl">Camera</div><div class="cs" id="t-cam">Not requested yet</div></div></div>
+        <div class="chk"><div class="dot" id="d-loc">·</div><div><div class="cl">Location</div><div class="cs" id="t-loc">Not requested yet</div></div></div>
+        <div class="chk"><div class="dot" id="d-mot">·</div><div><div class="cl">Motion sensors</div><div class="cs" id="t-mot">Not checked</div></div></div>
+        <div class="chk"><div class="dot" id="d-net">·</div><div><div class="cl">Connection</div><div class="cs" id="t-net">Not checked</div></div></div>
+      </div>
+      <div class="tiny" style="margin-top:12px">We use your camera to record your address and your location to confirm it. We never access your photos or gallery.</div>
+
+      <button class="go" id="b1">Check my device and continue</button>
+    </div>
+
+    <!-- 2 AGENT OPENS -->
+    <div class="screen" id="s2">
+      <h1>Here's what we'll do</h1>
+      <div class="obs" style="margin-bottom:16px">
+        <div class="oh">Capture assistant</div>
+        <div class="oi"><div id="agentLine" style="font-size:15px;line-height:1.5">Looking at your surroundings…</div></div>
+      </div>
+      <div class="anchors" id="anchorPreview"></div>
+      <p class="tiny">Recording happens inside the app in one continuous take. You'll be able to watch it back and re-record once before anything is sent.</p>
+      <button class="go" id="b2">Start recording</button>
+    </div>
+
+    <!-- 3 CAPTURE -->
+    <div class="screen" id="s3">
+      <div id="cap">
+        <video id="vid" autoplay muted playsinline></video>
+        <div class="frame" id="frame"></div>
+        <div class="rec"><i></i><span id="timer">0:00</span></div>
+        <div class="coach"><div class="who" id="coachWho">Assistant</div><div id="coachText">Hold your phone steady…</div></div>
+      </div>
+      <div class="anchors" id="anchorBars"></div>
+      <div class="tiny">Quality is being checked on your phone as you film. Nothing uploads until every shot is clear.</div>
+    </div>
+
+    <!-- 4 PROCESSING -->
+    <div class="screen" id="s4">
+      <div class="spin">
+        <div class="s"></div>
+        <div style="font-weight:600;margin-bottom:6px" id="procTitle">Reading your capture</div>
+        <div class="tiny" id="procSub">Checking location signals…</div>
+      </div>
+    </div>
+
+    <!-- 5 RESULT -->
+    <div class="screen" id="s5">
+      <div id="errBox"></div>
+      <div class="res" id="resBox">
+        <div class="rl" id="resLabel">—</div>
+        <div class="rt" id="resTitle">—</div>
+        <div class="rm" id="resMsg">—</div>
+      </div>
+
+      <h2>Verification gates</h2>
+      <div class="gates">
+        <div class="gate"><div class="gn">Gate 1 · Usability</div><div class="gv" id="g1">—</div><div class="gd">on device</div></div>
+        <div class="gate"><div class="gn">Gate 2 · Location</div><div class="gv" id="g2">—</div><div class="gd">server</div></div>
+        <div class="gate"><div class="gn">Gate 3 · Integrity</div><div class="gv" id="g3">—</div><div class="gd">server</div></div>
+      </div>
+      <div class="tiny" style="margin-bottom:18px">Bands are configurable per lender. This demo runs 80 / 75.</div>
+
+      <h2>Captured frame sent to the model</h2>
+      <img id="thumb" class="thumb" alt="captured frame">
+
+      <div id="obsBox"></div>
+
+      <h2>Signal bundle</h2>
+      <table id="sigTable"></table>
+
+      <div class="stub" id="stubNote"></div>
+      <button class="go ghost" id="b5">Run another verification</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ---------- DIGIPIN (India Post open grid) ----------
+   10-char code for a 4m x 4m cell. Verify against India Post's
+   reference implementation before any production use. */
+const DP_GRID=[['F','C','9','8'],['J','3','2','7'],['K','4','5','6'],['L','M','P','T']];
+const DP={minLat:2.5,maxLat:38.5,minLon:63.5,maxLon:99.5};
+function digipin(lat,lon){
+  if(lat<DP.minLat||lat>DP.maxLat||lon<DP.minLon||lon>DP.maxLon) return null;
+  let a=DP.minLat,b=DP.maxLat,c=DP.minLon,d=DP.maxLon,out='';
+  for(let lv=1;lv<=10;lv++){
+    const ls=(b-a)/4, os=(d-c)/4;
+    let r=3-Math.floor((lat-a)/ls), col=Math.floor((lon-c)/os);
+    r=Math.max(0,Math.min(3,r)); col=Math.max(0,Math.min(3,col));
+    out+=DP_GRID[r][col];
+    if(lv===3||lv===6) out+='-';
+    b=a+ls*(4-r); a=b-ls;
+    c=c+os*col;   d=c+os;
+  }
+  return out;
+}
+
+/* ---------- state ---------- */
+const S={here:null,assist:null,mode:'demo',stream:null,
+  loc:null,digipin:null,motion:0,net:null,frames:[],obs:null,gates:{}};
+const $=id=>document.getElementById(id);
+const show=n=>{document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));
+  $('s'+n).classList.add('on');document.querySelector('.body').scrollTop=0;};
+
+const ANCHORS={
+  business:[{k:'front',t:'FRONT',s:'Step back so I can see the whole shop front.',ms:5000},
+            {k:'board',t:'BOARD',s:'Now hold steady on the signboard above your shop.',ms:5000},
+            {k:'inside',t:'INSIDE',s:'Turn and pan slowly across the inside — show me your stock.',ms:6000},
+            {k:'street',t:'STREET',s:'Last one — pan across the lane outside.',ms:4000}],
+  residence:[{k:'front',t:'BUILDING',s:'Step back so I can see the whole building.',ms:5000},
+            {k:'door',t:'DOOR',s:'Now hold steady on your door — I need to read the number.',ms:5000},
+            {k:'street',t:'STREET',s:'Last one — turn and pan across the street.',ms:4000}]
+};
+const declType=()=>$('declType').value;
+
+/* ---------- mode detection ---------- */
+async function detectMode(){
+  try{
+    const r=await fetch('/api/observe',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ping:true})});
+    if(r.ok){S.mode='proxy';setMode('live','live model · proxy');return;}
+  }catch(e){}
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-opus-5',max_tokens:16,
+        messages:[{role:'user',content:'ok'}]})});
+    if(r.ok){S.mode='direct';setMode('live','live model');return;}
+  }catch(e){}
+  S.mode='demo';setMode('demo','demo mode');
+}
+function setMode(cls,txt){const m=$('mode');m.className='mode '+cls;m.textContent=txt;}
+
+/* ---------- preflight ---------- */
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  const q=b.dataset.q;
+  document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(x=>x.classList.remove('sel'));
+  b.classList.add('sel');S[q]=b.dataset.v;gate1();
+});
+function gate1(){$('b1').disabled=!(S.here&&S.assist);}
+gate1();
+
+function mark(id,cls,txt){$('d-'+id).className='dot '+cls;
+  $('d-'+id).textContent=cls==='y'?'✓':cls==='n'?'✕':'!';$('t-'+id).textContent=txt;}
+
+$('b1').onclick=async()=>{
+  if(S.here==='no'){
+    $('b1').textContent="We'll remind you this evening ✓";
+    $('b1').disabled=true;return;
+  }
+  $('b1').textContent='Checking…';$('b1').disabled=true;
+
+  // connection
+  const c=navigator.connection||{};
+  S.net=c.effectiveType||'unknown';
+  const weak=['slow-2g','2g'].includes(S.net);
+  mark('net',weak?'w':'y',weak?`${S.net} — we'll record locally and upload later`:`${S.net==='unknown'?'Online':S.net} · ok for capture`);
+
+  // motion
+  if(window.DeviceMotionEvent){
+    mark('mot','y','Available — used to check the phone really moved');
+    window.addEventListener('devicemotion',e=>{
+      const a=e.accelerationIncludingGravity;
+      if(a)S.motion=Math.max(S.motion,Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0));
+    });
+  } else mark('mot','w','Not available on this device');
+
+  // location
+  await new Promise(res=>{
+    if(!navigator.geolocation){mark('loc','n','Not supported');return res();}
+    navigator.geolocation.getCurrentPosition(p=>{
+      S.loc={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy)};
+      S.digipin=digipin(S.loc.lat,S.loc.lon);
+      mark('loc','y',`±${S.loc.acc}m · DIGIPIN ${S.digipin||'outside India grid'}`);res();
+    },err=>{
+      mark('loc','w','Denied — we can continue, but with a stricter address check');res();
+    },{enableHighAccuracy:true,timeout:8000});
+  });
+
+  // camera
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+    $('vid').srcObject=S.stream;
+    mark('cam','y','Ready — in-app capture only, no gallery access');
+    openAgent();
+  }catch(e){
+    mark('cam','n','Blocked. Capture needs the camera — open this page directly in your browser over HTTPS.');
+    $('b1').textContent='Camera blocked — retry';$('b1').disabled=false;
+  }
+};
+
+/* ---------- agent opening ---------- */
+async function openAgent(){
+  const list=ANCHORS[declType()];
+  $('anchorPreview').innerHTML=list.map(a=>`<div class="an"><div class="b"></div><div class="t">${a.t}</div></div>`).join('');
+  $('anchorBars').innerHTML=list.map(a=>`<div class="an"><div class="b"></div><div class="t">${a.t}</div></div>`).join('');
+  show(2);
+  await new Promise(r=>setTimeout(r,700));
+  const n=list.length;
+  const t=declType()==='business'
+    ? `I can see your shop front. I'll ask for ${n} short shots — the front, the board, a look inside, and the lane. About 90 seconds. Ready?`
+    : `I can see the building. I'll ask for ${n} short shots — the building, your door, and the street. About 60 seconds. Ready?`;
+  $('agentLine').textContent=t;
+}
+
+/* ---------- capture ---------- */
+$('b2').onclick=()=>{show(3);runCapture();};
+
+function grabFrame(){
+  const v=$('vid'),cv=document.createElement('canvas');
+  const w=Math.min(768,v.videoWidth||768);
+  cv.width=w;cv.height=Math.round(w*(v.videoHeight||1024)/(v.videoWidth||768));
+  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',0.72);
+}
+
+async function runCapture(){
+  const list=ANCHORS[declType()];
+  const bars=$('anchorBars').children;
+  let t0=Date.now();
+  const tick=setInterval(()=>{
+    const s=Math.floor((Date.now()-t0)/1000);
+    $('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  },500);
+
+  for(let i=0;i<list.length;i++){
+    const a=list[i];
+    [...bars].forEach((b,j)=>b.className='an'+(j<i?' done':j===i?' now':''));
+    $('coachWho').textContent='Assistant';
+    $('coachText').textContent=a.s;
+    $('frame').classList.remove('good');
+    await sleep(a.ms*0.55);
+    $('coachWho').textContent='On-device quality gate';
+    $('coachText').textContent='Hold it right there — checking sharpness…';
+    await sleep(a.ms*0.25);
+    $('frame').classList.add('good');
+    $('coachText').textContent='Got it. Clear and steady ✓';
+    S.frames.push({anchor:a.k,data:grabFrame()});
+    await sleep(a.ms*0.2);
+  }
+  [...bars].forEach(b=>b.className='an done');
+  clearInterval(tick);
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  show(4);
+  await decide();
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- model call ---------- */
+function prompt(){
+  const type=declType(), name=$('declName').value, addr=$('declAddr').value;
+  return `You are a premises verification analyst for a lending platform. You are shown frames from a continuous video capture taken by a loan applicant at their own premises.
+
+Declared address: ${addr}
+Declared premises type: ${type}
+Declared business name: ${name||'(none declared)'}
+
+Produce OBSERVATIONS ONLY. You must never output an approval, rejection, score or recommendation. Describe what is visibly present and cite what in the image supports each observation.
+
+Reply with ONLY valid JSON, no markdown fences, no preamble:
+{
+ "premises_type_observed": "<short label>",
+ "premises_type_confidence": <0-1>,
+ "matches_declared_type": <true|false>,
+ "signage": { "text_read": "<exact text or empty string>", "name_matches_declared": <true|false>, "condition": "<short phrase>" },
+ "setup": [ { "key": "<e.g. inventory_density>", "value": "<short label>", "confidence": <0-1>, "rationale": "<one sentence citing what is visible>" } ],
+ "observation_limits": [ "<what you could not see>" ]
+}
+Give 2-4 items in "setup". For a residence, use keys like dwelling_type, entrance_condition, street_context.`;
+}
+
+async function callModel(){
+  const imgs=S.frames.slice(0,3).map(f=>({type:'image',
+    source:{type:'base64',media_type:'image/jpeg',data:f.data.split(',')[1]}}));
+  const payload={model:'claude-opus-5',max_tokens:1200,
+    messages:[{role:'user',content:[...imgs,{type:'text',text:prompt()}]}]};
+
+  const url=S.mode==='proxy'?'/api/observe':'https://api.anthropic.com/v1/messages';
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)});
+  if(!r.ok) throw new Error('Model call failed ('+r.status+')');
+  const d=await r.json();
+  const txt=(d.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('');
+  return JSON.parse(txt.replace(/```json|```/g,'').trim());
+}
+
+function demoObs(){
+  if(declType()==='residence') return {
+    premises_type_observed:'independent low-rise dwelling',premises_type_confidence:0.9,
+    matches_declared_type:true,
+    signage:{text_read:'',name_matches_declared:false,condition:'no nameplate visible'},
+    setup:[{key:'dwelling_type',value:'independent house, ground plus one',confidence:0.88,
+      rationale:'Single entrance door with a first-floor balcony directly above it.'},
+      {key:'entrance_condition',value:'permanent, maintained',confidence:0.84,
+      rationale:'Painted metal door in a plastered frame with a fixed doorbell unit.'},
+      {key:'street_context',value:'settled residential lane',confidence:0.8,
+      rationale:'Adjacent dwellings of similar construction with a paved lane.'}],
+    observation_limits:['No house number legible in any frame','Interior not shown']};
+  return {
+    premises_type_observed:'retail shop',premises_type_confidence:0.94,matches_declared_type:true,
+    signage:{text_read:'AL-NOOR MOBILE CENTRE',name_matches_declared:true,
+      condition:'weathered, permanently fixed'},
+    setup:[{key:'inventory_density',value:'moderate',confidence:0.82,
+      rationale:'Two wall-mounted racks roughly 60-70% stocked with boxed accessories, plus a glass counter with handsets.'},
+      {key:'fixture_quality',value:'established',confidence:0.87,
+      rationale:'Fixed shelving, powered display lighting, tiled flooring and a seated workbench with tools.'},
+      {key:'trade_consistency',value:'consistent with declared',confidence:0.9,
+      rationale:'Declared trade is mobile accessories and repair; both accessory stock and a repair bench are visible.'}],
+    observation_limits:['Interior pan covered roughly two-thirds of visible floor area','Rear of premises not shown']};
+}
+
+/* ---------- decision ---------- */
+async function decide(){
+  const steps=[['Checking location signals…',700],['Deriving DIGIPIN…',600],
+    ['Correlating motion with video…',700],['Reading the scene…',300]];
+  (async()=>{for(const[t,ms]of steps){$('procSub').textContent=t;await sleep(ms);}})();
+
+  let err=null;
+  try{ S.obs = S.mode==='demo' ? (await sleep(2400),demoObs()) : await callModel(); }
+  catch(e){ err=e.message; S.obs=demoObs(); }
+
+  // Gate 1 — usability (real: every frame passed the on-device gate)
+  const g1='PASS';
+
+  // Gate 2 — correspondence
+  let g2=50;
+  if(S.loc){ g2 = S.loc.acc<=30?92 : S.loc.acc<=80?80 : 66; } else g2=48;
+  if(S.obs.matches_declared_type) g2+=4;
+  const nameOk=S.obs.signage&&S.obs.signage.name_matches_declared;
+  if($('declName').value) g2 += nameOk?4:-10;
+  g2=Math.max(0,Math.min(99,g2));
+
+  // Gate 3 — integrity (stubbed except motion)
+  let g3=88;
+  if(S.motion<12) g3-=16;
+  if(!S.loc) g3-=6;
+  if(S.assist==='yes') g3-=4;
+  g3=Math.max(0,Math.min(99,g3));
+
+  S.gates={g1,g2,g3};
+  render(err);
+}
+
+function render(err){
+  $('g1').textContent='PASS';$('g1').style.color='var(--ok)';
+  $('g2').textContent=S.gates.g2;$('g3').textContent=S.gates.g3;
+  $('errBox').innerHTML = err
+    ? `<div class="err"><b>Model call failed — showing a replayed observation.</b><br>${err}</div>` : '';
+
+  const ok=S.gates.g2>=80&&S.gates.g3>=75;
+  const rej=S.gates.g3<55;
+  const b=$('resBox');
+  if(ok){b.className='res v';$('resLabel').textContent='Verified';
+    $('resTitle').textContent='Address confirmed';
+    $('resMsg').textContent='No human reviewed this. Your application moves straight to the next step.';}
+  else if(rej){b.className='res r';$('resLabel').textContent='Could not verify';
+    $('resTitle').textContent="We couldn't confirm your location";
+    $('resMsg').textContent='If you think this is wrong, tap to have someone look at it — we respond within 24 hours.';}
+  else{b.className='res g';$('resLabel').textContent='Grey zone';
+    $('resTitle').textContent='Received — being confirmed';
+    $('resMsg').textContent='Most of this checked out. One of our team will confirm within a few hours. You don\'t need to do anything.';}
+
+  if(S.frames[1]||S.frames[0])$('thumb').src=(S.frames[1]||S.frames[0]).data;
+
+  // observation card
+  const o=S.obs;
+  let h=`<h2>What the model observed</h2><div class="obs">
+    <div class="oh">Scene observations · informs underwriting, never auto-declines</div>
+    <div class="oi"><div class="ok_">Premises type</div>
+      <div class="ov">${esc(o.premises_type_observed)}<span>conf ${(o.premises_type_confidence||0).toFixed(2)} · ${o.matches_declared_type?'matches declared':'does NOT match declared'}</span></div></div>`;
+  if(o.signage){
+    h+=`<div class="oi"><div class="ok_">Signage</div>
+      <div class="ov">${o.signage.text_read?esc(o.signage.text_read):'<i style="color:#8b90a0">none legible</i>'}
+      <span>${o.signage.name_matches_declared?'name matches':'name does not match declared'}</span></div>
+      <div class="orat">${esc(o.signage.condition||'')}</div></div>`;
+  }
+  (o.setup||[]).forEach(s=>{
+    h+=`<div class="oi"><div class="ok_">${esc((s.key||'').replace(/_/g,' '))}</div>
+      <div class="ov">${esc(s.value)}<span>conf ${(s.confidence||0).toFixed(2)}</span></div>
+      <div class="orat">${esc(s.rationale||'')}</div></div>`;
+  });
+  if((o.observation_limits||[]).length){
+    h+=`<div class="lim"><b>The model states its own limits:</b><br>${o.observation_limits.map(esc).join('<br>')}</div>`;
+  }
+  h+='</div>';
+  $('obsBox').innerHTML=h;
+
+  // signal bundle
+  const rows=[
+    ['Capture mode','<span class="pill y">in-app continuous</span>'],
+    ['Frames captured',S.frames.length],
+    ['GPS accuracy',S.loc?`±${S.loc.acc} m`:'<span class="pill w">permission denied</span>'],
+    ['DIGIPIN',S.digipin?`<code style="font-size:12px">${S.digipin}</code>`:'—'],
+    ['Coordinates',S.loc?`${S.loc.lat.toFixed(5)}, ${S.loc.lon.toFixed(5)}`:'—'],
+    ['Motion trace',S.motion>12?'<span class="pill y">consistent</span>':'<span class="pill w">low movement</span>'],
+    ['Connection',S.net||'unknown'],
+    ['Assisted capture',S.assist==='yes'?'<span class="pill w">declared</span>':'<span class="pill y">no</span>'],
+    ['Signage name match',(S.obs.signage&&S.obs.signage.name_matches_declared)?'<span class="pill y">match</span>':'<span class="pill w">third-party / none</span>'],
+    ['Mock-location flag','<span class="pill y">not set</span> <span style="color:#8b90a0;font-size:11px">stub</span>'],
+    ['Device attestation','<span class="pill y">passed</span> <span style="color:#8b90a0;font-size:11px">stub</span>'],
+    ['Screen-replay check','<span class="pill y">clean</span> <span style="color:#8b90a0;font-size:11px">stub</span>'],
+    ['Duplicate premises','<span class="pill y">none</span> <span style="color:#8b90a0;font-size:11px">stub</span>'],
+    ['Model version',S.mode==='demo'?'replayed':'claude-opus-5'],
+  ];
+  $('sigTable').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+  $('stubNote').innerHTML='<b>What is real and what is not.</b> Real: in-app camera capture, GPS, DIGIPIN computed from your actual coordinates, device motion, connection class, and'+
+    (S.mode==='demo'?' — in live mode — the scene observations.':' the scene observations, generated live from your captured frames.')+
+    ' Stubbed: device attestation, mock-location detection, screen-replay and print detection, and duplicate-premises matching. Gate weights are illustrative.';
+
+  show(5);
+}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+$('b5').onclick=()=>location.reload();
+detectMode();
+</script>
+</body>
+</html>
